@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Status pesanan</title>
+<style>
+  :root{--bg:#f6f7fb;--panel:#fff;--line:#e4e7ee;--text:#14192b;--muted:#6b7285;--accent:#3b5bdb;--ok:#e3f6ec;--okt:#0b6b3a;--warn:#fff4db;--warnt:#8a5a00;--bad:#fde8ee;--badt:#b02a56}
+  @media (prefers-color-scheme: dark){:root{--bg:#10131c;--panel:#171b27;--line:#2a3040;--text:#e8ebf4;--muted:#8c93a8;--accent:#7c93ff;--ok:#18382b;--okt:#bff0d7;--warn:#3a2f12;--warnt:#f6d98a;--bad:#3b1a26;--badt:#ffb3c9}}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:480px;margin:0 auto;padding:16px;display:grid;gap:12px}
+  h1{margin:0;font-size:20px}.muted{color:var(--muted);font-size:13.5px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .banner{border-radius:12px;padding:12px 14px;font-weight:600}
+  .b-pending{background:var(--warn);color:var(--warnt)}.b-paid{background:var(--ok);color:var(--okt)}.b-bad{background:var(--bad);color:var(--badt)}
+  .big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  dl{margin:0;display:grid}dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+  dt{color:var(--muted)}dd{margin:0;font-weight:600;text-align:right}
+  .pay{white-space:pre-line;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  a.btn{display:block;text-align:center;text-decoration:none;background:var(--accent);color:#fff;border-radius:10px;padding:11px;margin-top:10px;font-weight:600}
+  a.btn.alt{background:var(--panel);color:var(--accent);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main id="m"><div class="muted">Memuat…</div></main>
+<script>
+const $ = s => document.querySelector(s);
+const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
+const SM = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const fmt = s => { const [y,m,d] = s.split("-").map(Number); return `${d} ${SM[m-1]} ${y}`; };
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const token = location.pathname.split("/").pop();
+let deadline = 0, last = null, timer = null;
+function clock(){
+  const el = $("#cd"); if(!el) return;
+  const s = Math.max(0, Math.round((deadline - Date.now())/1000));
+  el.textContent = `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+  if(s === 0 && last && last.state === "pending") load();
+}
+function wa(j, text){
+  const w = j.property.whatsapp; return w ? `<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${encodeURIComponent(text)}">Hubungi kami via WhatsApp</a>` : "";
+}
+function render(j){
+  last = j; deadline = Date.now() + j.seconds_left*1000;
+  document.title = `Pesanan ${j.ref} · ${j.property.name||""}`;
+  let ban = "";
+  if(j.state === "pending") ban = `<div class="banner b-pending">Menunggu DP · kamar ditahan untuk Anda</div>`;
+  else if(j.state === "paid") ban = `<div class="banner b-paid">Pesanan terkonfirmasi. Terima kasih!</div>`;
+  else if(j.state === "expired") ban = `<div class="banner b-bad">Waktu penahanan habis. Kamar dilepas kembali.</div>`;
+  else ban = `<div class="banner b-bad">Pesanan dibatalkan.</div>`;
+  const rows = [["Nomor pesanan", j.ref],["Nama", esc(j.guest_name)],["Kamar", esc(j.room_type)],["Check-in", fmt(j.check_in)],["Check-out", fmt(j.check_out)],["Lama menginap", j.nights+" malam"],["Tamu", j.guests+" orang"],["Total", rp(j.total)],["Sudah dibayar", rp(j.paid)]];
+  let pay = "";
+  if(j.state === "pending"){
+    pay = `<div class="card"><div class="muted">Bayar DP dalam</div><div class="big" id="cd">--:--</div>
+      <div style="margin-top:6px">Jumlah DP: <b>${rp(j.dp_due)}</b></div>
+      ${j.pay_info ? `<div class="pay">${esc(j.pay_info)}</div>` : `<div class="muted" style="margin-top:6px">Petunjuk pembayaran akan kami kirim lewat WhatsApp.</div>`}
+      <div class="muted" style="margin-top:8px">Setelah transfer, kirim bukti lewat WhatsApp. Halaman ini diperbarui otomatis begitu DP kami terima.</div>
+      ${wa(j, `Halo, saya sudah transfer DP untuk pesanan ${j.ref} atas nama ${j.guest_name}. Berikut bukti transfernya.`)}</div>`;
+  } else if(j.state === "paid"){
+    pay = `<div class="card"><div class="muted">Sisa pembayaran saat check-in: <b>${rp(Math.max(0,j.total-j.paid))}</b></div>
+      <div class="muted" style="margin-top:6px">Pembatalan sampai H-${j.refund_days} sebelum check-in: DP dikembalikan. Lebih dekat dari itu, DP hangus.</div>${wa(j, `Halo, saya ingin bertanya tentang pesanan ${j.ref} atas nama ${j.guest_name}.`)}</div>`;
+  } else {
+    pay = `<div class="card"><div class="muted">Anda bisa membuat pesanan baru dari kalender.</div><a class="btn" href="/kalender">Lihat kalender</a>${wa(j, `Halo, saya ingin bertanya tentang pesanan ${j.ref} atas nama ${j.guest_name}.`)}</div>`;
+  }
+  $("#m").innerHTML = `<div><h1>${esc(j.property.name||"Pesanan")}</h1><div class="muted">Simpan halaman ini untuk memantau status pesanan.</div></div>${ban}${pay}
+    <div class="card"><dl>${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl></div>`;
+  clock();
+}
+async function load(){
+  try{
+    const r = await fetch("/api/v1/booking-requests/" + token, {cache:"no-store"});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){ $("#m").innerHTML = `<div class="card"><b>Pesanan tidak ditemukan.</b><div class="muted">Periksa kembali tautan Anda.</div></div>`; clearInterval(timer); return; }
+    render(j);
+  }catch(e){ /* koneksi putus: coba lagi pada giliran berikutnya */ }
+}
+load(); timer = setInterval(load, 15000); setInterval(clock, 1000);
+</script>
+</body>
+</html>

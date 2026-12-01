@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Ketersediaan kamar</title>
+<style>
+  :root{--bg:#f6f7fb;--panel:#fff;--line:#e4e7ee;--text:#14192b;--muted:#6b7285;--accent:#3b5bdb;--ok:#e3f6ec;--okline:#8fd3b0;--okt:#0b6b3a;--full:#eef0f4;--sel:#dbe4ff;--band:#ececf1;--ink:#14192b;--inkt:#fff}
+  @media (prefers-color-scheme: dark){:root{--bg:#10131c;--panel:#171b27;--line:#2a3040;--text:#e8ebf4;--muted:#8c93a8;--accent:#7c93ff;--ok:#18382b;--okline:#2f7d63;--okt:#bff0d7;--full:#1d2230;--sel:#27356b;--band:#262c3d;--ink:#e8ebf4;--inkt:#10131c}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:720px;margin:0 auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  #calV,#chkV,.card{min-width:0}
+  body.embed main{padding:8px}body.embed h1,body.embed .sub{display:none}
+  h1{margin:0;font-size:20px}.sub{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+  button,input,select{font:inherit;color:inherit}
+  button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+  button:hover{border-color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  input{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel);width:100%;font-size:16px}
+  label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel)}
+  .seg button{flex:1;border:0;border-radius:0;padding:10px 6px}.seg button.on{background:var(--accent);color:#fff}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+  .chips button{white-space:nowrap;flex:none;font-weight: 500;}.chips button.on{border-color:var(--accent);background:var(--sel)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.mnav b{font-size:16px}
+  .mnav button{padding:7px 14px}.mnav button:disabled{opacity:.35;cursor:default}
+  .dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dow span{text-align:center;font-size:11.5px;color:var(--muted);padding-bottom:4px}
+  .day{height:56px;padding:3px 2px;border-radius:3px;border:1px solid var(--okline);background:var(--ok);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
+  .day b{font-size:16px;font-weight:600}.day small{font-size:10.5px;color:var(--okt);white-space:nowrap}
+  .day.full{background:var(--full);border-color:var(--line);color:var(--muted);cursor:default}.day.full b{text-decoration:line-through}.day.full small{color:var(--muted)}
+  .day.past,.day.blank{visibility:hidden}.day.past{visibility:visible;opacity:.35;background:none;border-color:transparent;cursor:default}
+  .day.sel{background:var(--sel);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .day.inr{background:var(--sel)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--okline);background:var(--ok)}
+  .legend i.f{background:var(--full);border-color:var(--line)}
+  .pick{display:grid;gap:8px}.pick .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .res{display:grid;gap:10px}.res .card{display:grid;gap:6px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+  .p-ok{background:var(--ok);color:var(--okt)}.p-no{background:var(--full);color:var(--muted)}
+  .price{font-size:18px;font-weight:700;white-space:nowrap}
+  .kv2{display:grid;gap:0;margin:2px 0 0;border-top:1px solid var(--line)}
+  .kv2 div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .kv2 dt{color:var(--muted)}.kv2 dd{margin:0;font-weight:600;text-align:right}
+  .kv2 .save dd{color:var(--okt)}
+  .muted{color:var(--muted);font-size:13px}.err{color:#d6336c;font-size:13.5px}
+  a.wa{display:inline-block;text-align:center;text-decoration:none;background:#00a884;color:#fff;border-radius:10px;padding:10px 14px;font-weight:600}
+  [hidden]{display:none!important}
+  .note{white-space:pre-line;font-size:13.5px;color:var(--muted)}
+  .bk{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);padding:16px;width:min(420px,92vw);max-height:92vh;overflow:auto}
+  .bk::backdrop{background:rgba(0,0,0,.45)}.bk form{display:grid;gap:10px}.bk h2{margin:0;font-size:17px}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  .bk .row2{display:flex;gap:8px;justify-content:flex-end}.btnb{margin-top:8px;width:100%}
+</style>
+</head>
+<body>
+<main>
+  <div><h1 id="pname">Ketersediaan kamar</h1><p class="sub">Cek tanggal yang masih kosong dan harga per malam.</p></div>
+  <div class="seg" role="tablist"><button type="button" id="tCal" class="on">Kalender</button><button type="button" id="tChk">Cek tanggal</button></div>
+
+  <section id="calV" style="display:grid;gap:12px">
+    <div class="chips" id="types" role="tablist" aria-label="Tipe kamar"></div>
+    <div class="card">
+      <div class="mnav"><button type="button" id="mp" aria-label="Bulan sebelumnya">‹</button><b id="mt"></b><button type="button" id="mn" aria-label="Bulan berikutnya">›</button></div>
+      <div class="dow"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+      <div class="grid" id="grid"></div>
+      <div class="legend"><span><i></i>Tersedia (harga per malam)</span><span><i class="f"></i>Penuh</span></div>
+    </div>
+    <div class="card pick" id="pick" hidden></div>
+    <div class="muted" id="hint">Ketuk tanggal check-in, lalu tanggal check-out untuk melihat total harga.</div>
+  </section>
+
+  <section id="chkV" style="display:none;gap:12px">
+    <div class="card" style="display:grid;gap:10px">
+      <div class="two"><label>Check-in <input type="date" id="ci"></label><label>Check-out <input type="date" id="co"></label></div>
+      <label>Jumlah tamu <input type="number" id="gs" min="1" max="100" value="2" inputmode="numeric"></label>
+      <button type="button" class="primary" id="go">Cek ketersediaan</button>
+      <div class="err" id="cerr" role="alert"></div>
+    </div>
+    <div class="res" id="res"></div>
+  </section>
+  <div class="note" id="pnote"></div>
+</main>
+<dialog class="bk" id="bk"><form id="bkf" autocomplete="on">
+  <h2>Pesan <span id="bkName"></span></h2>
+  <div class="muted" id="bkSum"></div>
+  <label>Nama lengkap<input name="name" required maxlength="80" autocomplete="name"></label>
+  <label>No. WhatsApp<input name="phone" type="tel" inputmode="tel" required maxlength="20" placeholder="08xxxxxxxxxx" autocomplete="tel"></label>
+  <label>Email (opsional)<input name="email" type="email" maxlength="120" autocomplete="email"></label>
+  <label>Jumlah tamu<input name="guests" type="number" min="1" value="2" required></label>
+  <label>Catatan (opsional)<input name="note" maxlength="300"></label>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <label id="bkAgree" hidden style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text)"><input type="checkbox" id="bkTc" style="width:auto;margin-top:3px"><span id="bkTcText"></span></label>
+  <div class="muted" id="bkTerms"></div>
+  <div class="err" id="bkErr"></div>
+  <div class="row2"><button type="button" id="bkX">Batal</button><button type="submit" class="primary" id="bkOk">Pesan sekarang</button></div>
+</form></dialog>
+<script>
+const $ = s => document.querySelector(s);
+const MON = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const SM = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
+const short = n => n>=1e6 ? (Math.round(n/1e5)/10).toString().replace(".",",")+"jt" : Math.round(n/1e3)+"rb";
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
+const addD = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const fmt = s => { const d = parse(s); return `${d.getDate()} ${SM[d.getMonth()]} ${d.getFullYear()}`; };
+if(new URLSearchParams(location.search).get("embed")) document.body.classList.add("embed");
+let D = null, cur = null, month = null, selA = null, selB = null, info = {name:"",whatsapp:"",note:""};
+async function get(path){
+  const r = await fetch(path); const j = await r.json().catch(()=>({error:"Gagal memuat"}));
+  if(!r.ok) throw new Error(j.error || "Gagal memuat"); return j;
+}
+function setInfo(p){
+  info = p || info; if(info.name){ $("#pname").textContent = info.name; document.title = info.name + " · Ketersediaan kamar"; }
+  $("#pnote").textContent = info.note || "";
+}
+function wa(text){ return info.whatsapp ? `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${info.whatsapp}?text=${encodeURIComponent(text)}">Tanya / pesan via WhatsApp</a>` : ""; }
+const dayMap = t => Object.fromEntries(t.days.map(d=>[d.date,d]));
+function renderTypes(){
+  $("#types").innerHTML = ""; D.room_types.forEach(t=>{
+    const b = document.createElement("button"); b.type = "button"; b.textContent = `${t.name}`; b.className = t.id===cur ? "on" : "";
+    b.onclick = ()=>{ cur = t.id; selA = selB = null; gotoFirst(); renderTypes(); renderMonth(); renderPick(); }; $("#types").appendChild(b); });
+}
+// buka bulan yang memuat tanggal tersedia terdekat (supaya tidak membuka bulan yang tinggal beberapa hari)
+function gotoFirst(){
+  const t = D.room_types.find(x=>x.id===cur), f = t && t.days.find(d=>d.available), d0 = parse(f ? f.date : D.today);
+  month = {y:d0.getFullYear(), m:d0.getMonth()};
+}
+function renderMonth(){
+  const t = D.room_types.find(x=>x.id===cur); if(!t){ $("#grid").innerHTML = '<div class="muted" style="grid-column:1/-1">Belum ada tipe kamar.</div>'; return; }
+  const dm = dayMap(t), first = new Date(month.y, month.m, 1), last = new Date(month.y, month.m+1, 0);
+  $("#mt").textContent = `${MON[month.m]} ${month.y}`;
+  const f = parse(D.from), l = parse(addD(D.from, D.days-1));
+  $("#mp").disabled = first <= new Date(f.getFullYear(), f.getMonth(), 1); $("#mn").disabled = last >= l;
+  let h = ""; const lead = first.getDay(); for(let i=0;i<lead;i++) h += '<div class="day blank"></div>';
+  for(let d=1; d<=last.getDate(); d++){
+    const s = iso(new Date(month.y, month.m, d)), x = dm[s], past = s < D.today, outside = !x;
+    if(past || outside){ h += `<div class="day past"><b>${d}</b></div>`; continue; }
+    const inr = selA && selB && s>=selA && s<selB, isSel = s===selA || s===selB;
+    h += x.available || s===selB
+      ? `<button type="button" class="day${isSel?" sel":""}${inr||(selB&&s===selA)||s===selB?" inr":""}${selB&&s===selA?" st":""}${s===selB?" en":""}" data-d="${s}" aria-label="${d} ${MON[month.m]}, tersedia, ${rp(x.price)}"><b>${d}</b><small>${short(x.price)}</small></button>`
+      : `<div class="day full${inr?" inr":""}" aria-label="${d} ${MON[month.m]}, penuh"><b>${d}</b><small>Penuh</small></div>`;
+  }
+  $("#grid").innerHTML = h;
+}
+$("#grid").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-d]"); if(!b) return; const s = b.dataset.d;
+  if(!selA || selB || s <= selA){ selA = s; selB = null; } else selB = s;
+  renderMonth(); renderPick();
+});
+function renderPick(){
+  const box = $("#pick"), t = D.room_types.find(x=>x.id===cur);
+  $("#hint").hidden = !!selA;
+  if(!selA || !t){ box.hidden = true; return; }
+  box.hidden = false;
+  if(!selB){ box.innerHTML = `<div class="row"><b>Check-in ${fmt(selA)}</b></div><div class="muted">Sekarang ketuk tanggal check-out.</div>`; return; }
+  const dm = dayMap(t), prices = []; let ok = true;
+  for(let s = selA; s < selB; s = addD(s,1)){ const x = dm[s]; if(!x || !x.available){ ok = false; break; } prices.push(x.price); }
+  const n = prices.length, L = D.los || {step:0,cap:0};
+  let per = (L.step>0 && n>1) ? L.step*(n-1) : 0; if(L.cap>0) per = Math.min(per, L.cap);
+  const total = prices.reduce((a,p)=>a+Math.max(0,p-per),0);
+  if(!ok){ box.innerHTML = `<div class="err">Ada malam yang sudah penuh di antara ${fmt(selA)} dan ${fmt(selB)}. Pilih tanggal lain.</div>`; return; }
+  const text = `Halo${info.name?" "+info.name:""}, saya ingin memesan ${t.name} untuk ${fmt(selA)} - ${fmt(selB)} (${n} malam). Apakah masih tersedia?`;
+  box.innerHTML = `<div class="row"><b>${esc(t.name)}</b><span class="price">${rp(total)}</span></div>
+    <dl class="kv2"><div><dt>Jumlah malam</dt><dd>${n} malam</dd></div><div><dt>Check-in</dt><dd>${fmt(selA)}</dd></div><div><dt>Check-out</dt><dd>${fmt(selB)}</dd></div>${per ? `<div class="save"><dt>Diskon menginap</dt><dd>hemat ${rp(per*n)}</dd></div>` : ""}</dl>
+    <div class="muted">Harga estimasi; konfirmasi akhir dari pengelola.</div>${bookBtn(t, selA, selB)}${wa(text)}`;
+}
+function bookBtn(t, ci, co){
+  const o = info.online; if(!o) return "";
+  return `<button type="button" class="primary btnb" data-book="${t.id}" data-ci="${ci}" data-co="${co}">Pesan sekarang · DP ${rp(o.dp)}</button>`;
+}
+let bkCtx = null;
+function openBook(tid, ci, co){
+  const t = (D.room_types||[]).find(x=>x.id===tid) || {id:tid,name:"kamar",capacity:20};
+  bkCtx = {tid, ci, co}; const o = info.online, n = Math.round((parse(co)-parse(ci))/864e5);
+  $("#bkName").textContent = t.name; $("#bkSum").textContent = `${fmt(ci)} – ${fmt(co)} · ${n} malam`;
+  const g = $("#bkf").elements.guests; g.max = t.capacity || 20; g.value = Math.min(+g.value||2, g.max);
+  $("#bkTerms").textContent = `Kamar ditahan ${o.hold_min>=60 ? Math.round(o.hold_min/60*10)/10+" jam" : o.hold_min+" menit"} sampai DP ${rp(o.dp)} dibayar. Pembatalan sampai H-${o.refund_days} DP dikembalikan; lebih dekat dari itu DP hangus.`;
+  const tm = o.terms; $("#bkAgree").hidden = !tm; $("#bkTc").checked = false; $("#bkTc").required = !!tm;
+  if(tm){ $("#bkTcText").innerHTML = esc(tm.text) + (tm.url ? ` · <a href="${esc(tm.url)}" target="_blank" rel="noopener">Baca</a>` : ""); }
+  $("#bkErr").textContent = ""; $("#bk").showModal();
+}
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-book]"); if(b) openBook(+b.dataset.book, b.dataset.ci, b.dataset.co); });
+$("#bkX").onclick = ()=>$("#bk").close();
+$("#bkf").onsubmit = async ev=>{
+  ev.preventDefault(); const f = ev.target, btn = $("#bkOk"); $("#bkErr").textContent = ""; btn.disabled = true;
+  try{
+    const body = {room_type_id:bkCtx.tid, check_in:bkCtx.ci, check_out:bkCtx.co, name:f.name.value, phone:f.phone.value, email:f.email.value, guests:+f.guests.value, note:f.note.value, website:f.website.value, terms:$("#bkTc").checked};
+    const r = await fetch("/api/v1/booking-requests", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const j = await r.json().catch(()=>({error:"Gagal mengirim"}));
+    if(!r.ok) throw new Error(j.error||"Gagal mengirim");
+    const url = j.url || ("/pesan/"+j.token); if(window.top!==window.self) window.open(url,"_blank"); else location.href = url;
+  }catch(e){ $("#bkErr").textContent = e.message; btn.disabled = false; }
+};
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("#mp").onclick = ()=>{ month = month.m===0 ? {y:month.y-1,m:11} : {y:month.y,m:month.m-1}; renderMonth(); };
+$("#mn").onclick = ()=>{ month = month.m===11 ? {y:month.y+1,m:0} : {y:month.y,m:month.m+1}; renderMonth(); };
+function tab(w){
+  $("#tCal").classList.toggle("on", w==="cal"); $("#tChk").classList.toggle("on", w==="chk");
+  $("#calV").style.display = w==="cal" ? "grid" : "none"; $("#chkV").style.display = w==="chk" ? "grid" : "none";
+}
+$("#tCal").onclick = ()=>tab("cal"); $("#tChk").onclick = ()=>tab("chk");
+function syncCo(){   // check-out harus setelah check-in
+  const ci = $("#ci").value; if(!ci) return;
+  const mn = addD(ci, 1); $("#co").min = mn;
+  if(!$("#co").value || $("#co").value < mn) $("#co").value = mn;
+}
+$("#ci").addEventListener("change", syncCo);
+$("#go").onclick = async ()=>{
+  $("#cerr").textContent = ""; $("#res").innerHTML = "";
+  const ci = $("#ci").value, co = $("#co").value, g = $("#gs").value;
+  if(!ci || !co){ $("#cerr").textContent = "Isi tanggal check-in dan check-out."; return; }
+  if(co <= ci){ $("#cerr").textContent = "Tanggal check-out harus setelah check-in."; return; }
+  try{
+    const j = await get(`/api/v1/availability?check_in=${ci}&check_out=${co}&guests=${encodeURIComponent(g)}`); setInfo(j.property);
+    $("#res").innerHTML = j.room_types.length ? j.room_types.map(t=>{
+      const text = `Halo${info.name?" "+info.name:""}, saya ingin memesan ${t.name} untuk ${fmt(ci)} - ${fmt(co)} (${j.nights} malam, ${g||"?"} tamu). Apakah masih tersedia?`;
+      return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(t.name)}</b><span class="pill ${t.available?"p-ok":"p-no"}">${t.available?"Tersedia":esc(t.reason==="penuh"?"Penuh":t.reason)}</span></div>
+        <div class="muted">Maks ${t.capacity} tamu · ${j.nights} malam${j.los_per_night ? " · sudah termasuk diskon menginap" : ""}</div>
+        ${t.available ? `<div class="price">${rp(t.total)}</div><div class="muted">rata-rata ${rp(Math.round(t.total/j.nights))} per malam</div>${bookBtn(t, ci, co)}${wa(text)}` : ""}</div>`; }).join("") : '<div class="muted">Belum ada tipe kamar.</div>';
+  }catch(e){ $("#cerr").textContent = e.message; }
+};
+(async()=>{
+  try{
+    D = await get("/api/v1/calendar?days=180"); setInfo(D.property);
+    const t0 = parse(D.today); $("#ci").min = $("#co").min = D.today; $("#ci").value = D.today; $("#co").value = addD(D.today,1); syncCo();
+    const want = +new URLSearchParams(location.search).get("type");
+    cur = (D.room_types.find(t=>t.id===want) || D.room_types[0] || {}).id; month = {y:t0.getFullYear(), m:t0.getMonth()}; gotoFirst();
+    renderTypes(); renderMonth();
+  }catch(e){ $("#grid").innerHTML = `<div class="err" style="grid-column:1/-1">${esc(e.message)}</div>`; }
+})();
+</script>
+</body>
+</html>

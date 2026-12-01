@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b5bdb">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PMS">
+<meta name="robots" content="noindex">
+<title>Masuk · PMS Lite</title>
+<style>
+  :root{--bg:#f6f7fb;--panel:#fff;--line:#e4e7ee;--text:#14192b;--muted:#6b7285;--accent:#3b5bdb;--danger:#d6336c}
+  @media (prefers-color-scheme: dark){:root{--bg:#10131c;--panel:#171b27;--line:#2a3040;--text:#e8ebf4;--muted:#8c93a8;--accent:#7c93ff}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--text);
+    font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 24px;display:grid;gap:16px;
+    box-shadow:0 12px 40px rgba(0,0,0,.08)}
+  h1{margin:0;font-size:20px}
+  p{margin:0;color:var(--muted);font-size:14px}
+  form{display:grid;gap:14px}
+  label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+  .pw{position:relative}
+  input{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .pw input{padding-right:78px}
+  .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--accent);font:inherit;font-size:14px;padding:8px;cursor:pointer}
+  .go{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:10px;padding:13px;cursor:pointer}
+  .go:disabled{opacity:.6}
+  .err{color:var(--danger);font-size:14px;min-height:1.2em}
+  .err:not(:empty){padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--danger) 12%,var(--panel))}
+  [hidden]{display:none!important}
+</style>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});</script>
+</head>
+<body>
+<main>
+  <div><h1 id="h">PMS Lite</h1><p id="sub">Memuat…</p></div>
+  <form id="f" hidden>
+    <label id="nl" hidden>Nama lengkap
+      <input id="nm" type="text" autocomplete="name" placeholder="mis. Pemilik"></label>
+    <label>Nama pengguna
+      <input id="un" type="text" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <label>Kata sandi
+      <span class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Tampilkan kata sandi">Lihat</button></span></label>
+    <label id="cl" hidden>Ulangi kata sandi
+      <input id="cf" type="password" autocomplete="new-password"></label>
+    <div class="err" id="err" role="alert"></div>
+    <button class="go" id="go">Masuk</button>
+  </form>
+  <p id="blocked" hidden>Akun belum dibuat. Akun admin pertama dibuat lewat halaman <a href="/setup.php"><b>/setup.php</b></a>
+    (butuh kode pemasangan dari config.php). Setelah itu, semua perangkat bisa masuk.</p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let mode = "login";
+async function post(path, body){
+  const r = await fetch("/api/"+path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({error:"Gagal"})); if(!r.ok) throw new Error(j.error||"Gagal"); return j;
+}
+(async()=>{
+  try{
+    const a = await (await fetch("/api/auth")).json();
+    if(a.authed){ location.replace("/"); return; }
+    if(!a.configured && !a.can_setup){ $("#sub").textContent = ""; $("#blocked").hidden = false; return; }
+    mode = a.configured ? "login" : "setup";
+    $("#f").hidden = false;
+    if(mode==="setup"){
+      $("#sub").textContent = "Buat akun admin pertama (minimal 8 karakter untuk kata sandi). Pengguna lain bisa ditambahkan nanti dari menu Pengguna.";
+      $("#nl").hidden = false; $("#nm").required = true; $("#un").value = "admin"; $("#cl").hidden = false; $("#cf").required = true; $("#pw").autocomplete = "new-password"; $("#go").textContent = "Buat akun dan masuk";
+    } else $("#sub").textContent = "Masukkan nama pengguna dan kata sandi.";
+    ($("#un").value ? $("#pw") : $("#un")).focus();
+  }catch{ $("#sub").textContent = "Server tidak dapat dihubungi."; }
+})();
+$("#eye").onclick = ()=>{ const s = $("#pw").type==="password"; $("#pw").type = $("#cf").type = s ? "text" : "password"; $("#eye").textContent = s ? "Sembunyi" : "Lihat"; };
+$("#f").addEventListener("submit", async e=>{
+  e.preventDefault(); $("#err").textContent = ""; $("#go").disabled = true;
+  try{
+    if(mode==="setup") await post("setup",{username:$("#un").value.trim(), name:$("#nm").value.trim(), password:$("#pw").value, confirm:$("#cf").value});
+    else await post("login",{username:$("#un").value.trim(), password:$("#pw").value});
+    location.replace("/");
+  }catch(err){ $("#err").textContent = err.message; $("#go").disabled = false; $("#pw").select(); }
+});
+</script>
+</body>
+</html>
