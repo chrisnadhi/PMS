@@ -178,7 +178,8 @@ function push_run(array $ev, ?string $exclude_session): void {
     [$topic, $id, $cap] = $ev;
     $c = connect();
     push_tables($c);
-    $msg = $topic === 'booking' ? push_msg_booking($c, $id) : push_msg_expense($c, $id);
+    if (isset($ev[3]) && is_array($ev[3])) $msg = $ev[3] + ['url' => '/', 'tag' => 'booking-change-' . $id . '-' . time()];   // perubahan pesanan
+    else $msg = $topic === 'booking' ? push_msg_booking($c, $id) : push_msg_expense($c, $id);
     if (!$msg) return;
     $subs = push_recipients($c, $topic, $cap, $exclude_session);
     if (!$subs) return;
@@ -188,6 +189,11 @@ function push_run(array $ev, ?string $exclude_session): void {
 
 // Dipanggil setelah permintaan berhasil. Pengiriman berjalan SETELAH jawaban dikirim ke pengguna, jadi tidak memperlambat penyimpanan.
 function push_dispatch(string $method, array $r, array $res, ?array $user, ?string $token): void {
+    if ($user && in_array($method, ['PATCH', 'DELETE'], true) && ($r[0] ?? '') === 'bookings' && count($r) === 2 && $res[0] < 400) {
+        $note = $GLOBALS['PMS_CHANGE_NOTE'] ?? null;   // diisi update_booking(); null bila tidak ada perubahan jadwal/kamar
+        if ($note) push_queue(['booking', (int)$r[1], 'view', $note], $token ? hash('sha256', $token) : null);
+        return;
+    }
     if (!$user || $method !== 'POST' || $res[0] >= 400 || !is_array($res[1] ?? null) || !isset($res[1]['id'])) return;
     $ev = null;
     if ($r === ['bookings']) $ev = ['booking', (int)$res[1]['id'], 'view'];

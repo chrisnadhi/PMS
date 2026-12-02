@@ -152,6 +152,7 @@ function update_booking($bid, array $b): array {
     return run_write(function (Db $c) use ($bid, $b) {
         $cur = $c->one('SELECT * FROM bookings WHERE id=?', [$bid]);
         if (!$cur) throw new ApiError(404, 'pesanan tidak ditemukan');
+        $before = _booking_rows($c, [(int)$bid])[0] ?? null;   // untuk notifikasi perubahan pesanan
         $force = $b['force'] ?? null;
         $source = array_key_exists('source', $b) ? check_source($b['source']) : $cur['source'];
         $booked_on = array_key_exists('booked_on', $b) ? (check_booked_on($b['booked_on']) ?: $cur['booked_on']) : $cur['booked_on'];
@@ -203,8 +204,32 @@ function update_booking($bid, array $b): array {
         }
         if (array_key_exists('items', $b)) sync_items($c, $bid, $b['items']);
         online_sync($c, $bid);
+        $after = _booking_rows($c, [(int)$bid])[0] ?? null;
+        $GLOBALS['PMS_CHANGE_NOTE'] = ($before && $after) ? booking_change_summary($before, $after) : null;
         return ['id' => (int)$bid, 'total_price' => booking_total($c, $bid)];
     });
+}
+// Ringkasan perubahan jadwal/kamar untuk notifikasi. null bila tidak ada yang perlu diberi tahu (mis. hanya status check-in/out atau catatan).
+function booking_change_summary(array $before, array $after): ?array {
+    $name = $after['guest_name'];
+    if ($before['status'] !== 'cancelled' && $after['status'] === 'cancelled')
+        return ['title' => 'Pesanan dibatalkan: ' . $name, 'body' => implode(' · ', array_filter([$before['units'], _tgl_short($before['check_in']) . ' - ' . _tgl_short($before['check_out'])], 'strlen'))];
+    if ($before['status'] === 'cancelled' && $after['status'] !== 'cancelled')
+        return ['title' => 'Pesanan aktif kembali: ' . $name, 'body' => implode(' · ', array_filter([$after['units'], _tgl_short($after['check_in']) . ' - ' . _tgl_short($after['check_out'])], 'strlen'))];
+    $live = fn(array $b) => array_column(array_filter($b['rooms'], fn($r) => $r['status'] !== 'cancelled'), null, 'id');
+    $bl = $live($before); $al = $live($after);
+    $span = fn(array $r) => _tgl_short($r['check_in']) . ' - ' . _tgl_short($r['check_out']);
+    $lines = [];
+    foreach ($al as $id => $r) {
+        if (!isset($bl[$id])) { $lines[] = "tambah kamar {$r['unit_code']} (" . $span($r) . ')'; continue; }
+        $o = $bl[$id];
+        if ($o['unit_code'] !== $r['unit_code'] || $o['check_in'] !== $r['check_in'] || $o['check_out'] !== $r['check_out']) {
+            $lines[] = ($o['unit_code'] === $r['unit_code'] ? $r['unit_code'] : "{$o['unit_code']} → {$r['unit_code']}") . ': ' . $span($o) . ' → ' . $span($r);
+        }
+    }
+    foreach ($bl as $id => $r) if (!isset($al[$id])) $lines[] = "kamar {$r['unit_code']} dikurangi";
+    if (!$lines) return null;
+    return ['title' => 'Pesanan diubah: ' . $name, 'body' => implode(' · ', $lines) . ' · total ' . _rp($after['total_price'])];
 }
 function cancel_booking($bid): array { return update_booking($bid, ['status' => 'cancelled']); }
 

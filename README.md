@@ -95,7 +95,7 @@ Panel ini hanya muncul untuk pesanan baru atau pesanan yang belum punya pembayar
 ## Notifikasi di perangkat lain (Web Push)
 
 Menu ☰ → **Notifikasi** → **Aktifkan di perangkat ini** (izinkan notifikasi saat browser bertanya). Setelah itu perangkat tersebut diberi tahu, walau aplikasi tertutup, saat ada
-**pesanan baru** atau **pengeluaran baru** yang dicatat dari perangkat lain. Perangkat yang baru saja mencatat tidak diberi tahu. Tiap perangkat bisa memilih topiknya,
+**pesanan baru**, **perubahan pesanan** (reschedule, tambah/kurangi kamar, ganti kamar, pembatalan) atau **pengeluaran baru** yang dicatat dari perangkat lain. Perangkat yang baru saja mencatat tidak diberi tahu. Tiap perangkat bisa memilih topiknya,
 tombol **Kirim tes** memastikan notifikasi sampai. Pengeluaran hanya dikirim ke pengguna yang boleh melihat keuangan (admin dan view only).
 Tanpa layanan berbayar dan tanpa pustaka tambahan; kunci VAPID dibuat otomatis dan disimpan di database. Butuh HTTPS, ekstensi `openssl` dan `curl` (umumnya sudah aktif).
 Android/Chrome: langsung bisa. iPhone/iPad: iOS 16.4+, aplikasi harus dipasang dulu lewat Bagikan → Tambahkan ke Layar Utama, lalu dibuka dari ikon itu.

@@ -616,7 +616,7 @@
   <p id="pushInfo" style="margin:0;color:var(--muted);font-size:13px"></p>
   <div class="sec" id="pushOpts" hidden>
     <h3>Beri tahu saya tentang</h3>
-    <label style="flex-direction:row;display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px"><input type="checkbox" id="pushTBooking" style="width:auto">Pesanan baru</label>
+    <label style="flex-direction:row;display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px"><input type="checkbox" id="pushTBooking" style="width:auto">Pesanan baru &amp; perubahan pesanan</label>
     <label id="pushTExpenseLab" style="flex-direction:row;display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px"><input type="checkbox" id="pushTExpense" style="width:auto">Pengeluaran baru</label>
     <p>Notifikasi hanya dikirim ke perangkat lain, bukan ke perangkat yang baru saja mencatat.</p>
   </div>
@@ -1367,7 +1367,7 @@ async function pushRefresh(){
   if(!PUSH_OK){ info.textContent = "Browser ini belum mendukung notifikasi. Di iPhone/iPad (iOS 16.4 ke atas): buka lewat Safari, ketuk Bagikan → Tambahkan ke Layar Utama, lalu buka aplikasi dari ikon itu."; return; }
   if(Notification.permission==="denied"){ info.textContent = "Notifikasi diblokir untuk situs ini. Buka pengaturan situs di browser (ikon gembok di kolom alamat), izinkan Notifikasi, lalu muat ulang halaman."; return; }
   const {sub} = await pushSub();
-  if(!sub){ info.textContent = "Terima pemberitahuan di perangkat ini saat ada pesanan baru atau pengeluaran baru yang dicatat dari perangkat lain, walau aplikasi sedang ditutup."; $("#pushOn").hidden=false; return; }
+  if(!sub){ info.textContent = "Terima pemberitahuan di perangkat ini saat ada pesanan baru, perubahan pesanan (jadwal, kamar, pembatalan) atau pengeluaran baru yang dicatat dari perangkat lain, walau aplikasi sedang ditutup."; $("#pushOn").hidden=false; return; }
   let topics = ["booking","expense"];
   try{ const k = await api("push/key?endpoint="+encodeURIComponent(sub.endpoint)); if(k.topics) topics = k.topics; }catch{}
   $("#pushTBooking").checked = topics.includes("booking"); $("#pushTExpense").checked = topics.includes("expense");
